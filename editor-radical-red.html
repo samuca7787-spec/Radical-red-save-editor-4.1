@@ -43,9 +43,31 @@ button,.file{background:#178a4a;border:0}
 .trainer-sprite{width:76px;height:76px;object-fit:contain;image-rendering:pixelated;background:#18243a;border:1.5px solid #2ecc71;border-radius:12px;padding:4px}
 .mon-title{display:flex;align-items:center;gap:10px;min-width:0}
 .mon-title span{display:block}
+/* Painel */
+.tabs{display:flex;gap:4px;margin:0 0 12px;padding:4px;background:#141e31;border:1px solid #26324a;border-radius:12px;position:sticky;top:6px;z-index:3}
+.tabs button{margin:0;padding:10px 4px;font-size:15px;background:none;border:0;border-radius:9px;color:#8b9ab5}
+.tabs button.on{background:#178a4a;color:#fff}
+.card{background:#141e31;border:1px solid #26324a;border-radius:14px;padding:14px;margin:12px 0}
+.card h2,.box>h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8b9ab5;margin:0 0 10px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat{background:#0e1524;border-radius:10px;padding:8px 6px;text-align:center}
+.stat b{display:block;font-size:17px;color:#e6ecf5;font-variant-numeric:tabular-nums}.stat small{font-size:12px}
+.team{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.team button{margin:0;padding:8px 4px;font:13px/1.25 system-ui,sans-serif;background:#0e1524;border:1px solid #26324a;color:#e6ecf5;border-radius:10px;min-height:104px;overflow:hidden}
+.team button:hover,.action:hover{border-color:#2ecc71}
+.team img{display:block;width:56px;height:56px;margin:0 auto 4px;object-fit:contain;image-rendering:pixelated}
+.team small{display:block}
+.team .empty{border-style:dashed;color:#8b9ab5;font-size:26px}
+.team .empty small{font-size:12px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.action{margin:0;text-align:left;padding:14px;background:#141e31;border:1.5px solid #26324a;color:#e6ecf5;border-radius:14px}
+.action i{display:block;font-style:normal;font-size:24px;margin-bottom:6px}
+.action b{display:block;font-size:17px}.action span{display:block;font-size:13px;font-weight:normal;color:#8b9ab5;margin-top:4px}
+.action:disabled{opacity:.5}
+.link{background:none!important;border:0!important;color:#2ecc71!important;font-size:15px;padding:6px;margin:4px 0}
 </style>
 <h1>Editor Radical Red 4.1</h1><label id="capa" aria-label="Escolher capa"><input type="file" id="cf" accept="image/*"></label>
-<label class="file">Abrir save (.srm ou .sav)<input type="file" id="f"></label>
+<label class="file" id="abrir">Abrir save (.srm ou .sav)<input type="file" id="f"></label>
 <div id="app"></div><div id="bar" hidden><button id="save">Baixar save editado</button></div>
 <script>
 let d,v,sec,name;const $=s=>document.querySelector(s);
@@ -185,16 +207,38 @@ if(typeof document!='undefined'){
  const capa=u=>{if(u)$('#capa').style.backgroundImage='url('+u+')'};
  try{capa(localStorage.getItem('capa'))}catch(x){}
  $('#cf').onchange=e=>{const r=new FileReader();r.onload=()=>{capa(r.result);try{localStorage.setItem('capa',r.result)}catch(x){}};r.readAsDataURL(e.target.files[0])};
- $('#f').onchange=async e=>{const f=e.target.files[0];if(!f)return;name=f.name;try{load(await f.arrayBuffer());draw();nomes().then(draw).catch(x=>el('p',$('#app'),'Não consegui baixar os nomes ('+x+'). Verifique a internet e abra o save de novo.'))}catch(x){$('#bar').hidden=true;$('#app').textContent=x}};
+ $('#f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;name=f.name;try{load(await f.arrayBuffer());draw();nomes().then(draw).catch(x=>el('p',$('#app'),'Não consegui baixar os nomes ('+x+'). Verifique a internet e abra o save de novo.'))}catch(x){$('#bar').hidden=true;$('#abrir').hidden=false;$('#app').textContent=x}};
  $('#save').onclick=()=>{document.activeElement.blur();finish();if(window.Android){let s='';d.forEach(c=>s+=String.fromCharCode(c));Android.save(btoa(s),name);return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download=name;a.click()}}
 </script><script>
-{const base=draw;let tab=0,N;
+{const base=draw;let tab=0,N,focus=-1;
 const novo=()=>({nick:'Novo',sp:288,lv:5,curva:'Média-rápida',mv:[33,0,0,0],iv:[31,31,31,31,31,31],ev:[0,0,0,0,0,0],st:[20,12,12,12,12,12]});
-draw=()=>{
- base();N=N||novo();const app=$('#app'),items=[...app.children],p=sec[1].b;
- const bar=el('div',app,'','g'),page=el('div',app,'','box');app.prepend(bar);
- ['Editar','Criar'].forEach((n,i)=>{const b=el('button',bar,n);b.style.background=i==tab?'var(--red)':'';b.onclick=()=>{tab=i;draw()}});
- items.forEach(e=>e.hidden=tab==1);page.hidden=tab==0;
+const go=(i,k)=>{tab=i;focus=k??-1;draw();scrollTo(0,0)};
+const spName=id=>(window.NOMES&&NOMES.s&&NOMES.s[id])||('#'+id);
+function painel(app,p,t,q){
+ const dash=el('div',app);
+ // Treinador
+ const tc=el('div',dash,'','card');el('h2',tc,'Treinador');
+ const th=el('div',tc,'','trainer-head');const ti=el('img',th);ti.className='trainer-sprite';ti.alt='';ti.src='https://play.pokemonshowdown.com/sprites/trainers/'+(d[t+8]===1?'leaf-gen3':'red-gen3')+'.png';setSpriteFallback(ti);
+ const tn=el('div',th);el('b',tn,text(t,7)||'—');el('small',tn,' · '+(d[t+8]===1?'Menina':'Menino'));
+ const st=el('div',tc,'','stats');
+ [[v.getUint16(t+14,true)+'h '+String(d[t+16]).padStart(2,'0')+'m','Tempo de jogo'],['₽ '+v.getUint32(p+656,true).toLocaleString('pt-BR'),'Dinheiro'],[q+'/6','Equipe']].forEach(([x,l])=>{const c=el('div',st,'','stat');el('b',c,x);el('small',c,l)});
+ // Equipe
+ const ec=el('div',dash,'','card');el('h2',ec,'Equipe');const tm=el('div',ec,'','team');
+ for(let k=0;k<6;k++){
+  if(k<q){const m=p+56+100*k,id=v.getUint16(m+32,true),b=el('button',tm),img=el('img',b);img.alt='';
+   let u='';try{u=localStorage.getItem('foto'+id)||''}catch(x){}
+   img.src=u||monSprite(id);if(!u)setSpriteFallback(img);
+   el('span',b,text(m+8,10)||spName(id));el('small',b,'Nv. '+d[m+84]);
+   b.title='Editar '+spName(id);b.onclick=()=>go(1,k)}
+  else{const b=el('button',tm,'+','empty');el('small',b,'Vaga livre');b.disabled=q<1;b.onclick=()=>go(2)}}
+ // Ações
+ const ac=el('div',dash,'','actions');
+ const ed=el('button',ac,'','action');el('i',ed,'✎');el('b',ed,'Editar');el('span',ed,'Treinador, nível, golpes, IVs e EVs da equipe atual');ed.onclick=()=>go(1);
+ const cr=el('button',ac,'','action');el('i',cr,'✚');el('b',cr,'Criar');el('span',cr,q<6?'Monte um Pokémon novo · '+(6-q)+(6-q==1?' vaga livre':' vagas livres'):'Equipe cheia');cr.onclick=()=>go(2);
+ const tr=el('button',dash,'Trocar arquivo de save','link');tr.onclick=()=>$('#f').click();
+}
+function criar(page,p,q){
+ el('h2',page,'Criar Pokémon');
  const nk=el('input',el('label',page,'Apelido'));nk.maxLength=10;nk.value=N.nick;nk.onchange=()=>N.nick=nk.value;
  if(window.NOMES)pick(page,'Espécie',NOMES.s,N.sp,x=>N.sp=x);else field(page,'Espécie (ID Radical Red)',N.sp,1375,x=>N.sp=x);
  const s=el('select',el('label',page,'Curva de EXP'));for(const c in CURVES)el('option',s,c);s.value=N.curva;s.onchange=()=>N.curva=s.value;
@@ -202,7 +246,7 @@ draw=()=>{
  N.mv.forEach((m,j)=>{if(window.NOMES)pick(page,'Golpe '+(j+1),NOMES.m,m,x=>N.mv[j]=x);else field(page,'Golpe '+(j+1)+' (ID)',m,999,x=>N.mv[j]=x)});
  for(const [titulo,lista,max] of [['IVs',N.iv,31],['EVs (510 no total)',N.ev,252],['Atributos (PS, Atq, Def, Vel, AtqE, DefE)',N.st,999]]){
   el('p',page,titulo);const g=el('div',page,'','g');ST.forEach((n,j)=>field(g,n,lista[j],max,x=>lista[j]=x))}
- const q=v.getUint32(p+52,true),add=el('button',page,q<6?'Adicionar à equipe':'Equipe cheia');add.disabled=q>=6||q<1;
+ const add=el('button',page,q<6?'Adicionar à equipe':'Equipe cheia');add.disabled=q>=6||q<1;
  add.onclick=()=>{
   if(N.ev.reduce((a,b)=>a+b)>510){alert('Os EVs passam de 510.');return}
   const m=p+56+100*q;d.copyWithin(m,p+56,p+156);
@@ -212,10 +256,4 @@ draw=()=>{
   v.setUint16(m+32,N.sp,true);v.setUint16(m+34,0,true);v.setUint32(m+36,N.lv==1?0:CURVES[N.curva](N.lv),true);d[m+40]=0;d[m+41]=70;
   N.mv.forEach((x,j)=>{v.setUint16(m+44+2*j,x,true);d[m+52+j]=x?10:0});
   N.ev.forEach((x,j)=>d[m+56+j]=x);
-  v.setUint32(m+72,N.iv.reduce((a,x,j)=>(a|(x<<5*j))>>>0,0),true);
-  v.setUint32(m+80,0,true);d[m+84]=N.lv;
-  [N.st[0],...N.st].forEach((x,j)=>v.setUint16(m+86+2*j,Math.max(1,x),true));
-  v.setUint32(p+52,q+1,true);tab=0;draw()};
-}}
-</script>
-</html>
+  v.setUint32(m+72,N.iv.reduce((a,x,j)

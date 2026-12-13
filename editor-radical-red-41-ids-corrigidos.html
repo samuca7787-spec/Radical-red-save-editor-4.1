@@ -1,0 +1,221 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Editor Radical Red</title>
+<style>
+:root{color-scheme:dark;--bg:#2a0d18;--card:#fff8e8;--ink:#24202b;--red:#d7263d;--gold:#ffc53d;--line:#38405f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--card);font:16px/1.4 "Trebuchet MS",system-ui,sans-serif;padding:16px 14px 100px;max-width:520px;margin:auto}
+h1{font-size:26px;margin:0 0 12px}
+.box{background:var(--card);color:var(--ink);border:4px solid var(--line);border-radius:12px;box-shadow:inset 0 0 0 3px #a8b4d8;padding:14px;margin:12px 0}
+summary{font-weight:bold;font-size:18px;min-height:32px}small{color:#665f70}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
+input,select{width:130px;font:inherit;padding:8px;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:13px}.g input{width:100%}
+button,.file{display:block;width:100%;font:bold 17px inherit;font-family:inherit;text-align:center;background:var(--red);color:#fff;border:3px solid var(--gold);border-radius:10px;padding:13px;margin:8px 0}
+.g+button,.box button{background:var(--line);border:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:6px 14px;background:var(--bg)}
+input[type=file]{width:1px;opacity:0;position:absolute}
+body{background:linear-gradient(#8f1a30,#2a0d18 260px) no-repeat #2a0d18}
+h1{text-align:center;color:var(--gold);text-shadow:2px 3px 0 #000}
+summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+.pic{width:72px;height:72px;flex:none;border-radius:50%;border:4px solid var(--line);background:linear-gradient(#d7263d 47%,#24202b 47% 53%,#fff 53%) center/cover}
+.hp{display:block;width:120px;height:9px;margin-top:4px;border-radius:5px;background:#3fc46b;border:2px solid var(--line);box-sizing:content-box}
+.box .file{font-size:15px;padding:9px;background:var(--line);border:0}
+:root{--bg:#1d1038;--red:#6a2fb8;--line:#3b1d6e;--gold:#f5c542}
+body{background:linear-gradient(160deg,#5b2596,#1d1038 320px) no-repeat #1d1038}
+h1{font-style:italic;border-bottom:5px solid var(--gold);padding-bottom:10px}
+.box{box-shadow:inset 0 0 0 3px var(--gold)}
+#capa{display:block;height:130px;border:4px solid var(--gold);border-radius:12px;background:linear-gradient(120deg,#3b1d6e 60%,#f5c542 60% 68%,#b3203a 68%) center/cover;cursor:pointer}
+
+:root{--bg:#0e1524;--ink:#e6ecf5;--line:#2ecc71;--gold:#2ecc71}
+body{background:#0e1524;font-family:system-ui,sans-serif}
+h1{color:#e6ecf5;text-shadow:none;font-style:normal;border:0;text-align:left;font-size:22px}
+.box{background:none;color:var(--ink);border:0;border-radius:0;box-shadow:none;border-bottom:1px solid #26324a;padding:14px 0}
+input,select{background:#141e31;color:#e6ecf5;border:1.5px solid #2ecc71}
+small,.box small{color:#8b9ab5}
+#capa{border:0}
+.box button,.box .file,.g+button{background:none;border:1.5px solid #2ecc71;color:#e6ecf5}
+button,.file{background:#178a4a;border:0}
+#bar{background:#0e1524}
+.pic,#capa,.box .file{display:none}
+[hidden]{display:none!important}
+/* Sprites Radical Red */
+.mon-sprite{display:block!important;width:64px;height:64px;object-fit:contain;flex:none;image-rendering:pixelated;background:#18243a;border:1.5px solid #2ecc71;border-radius:10px;padding:3px}
+.trainer-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.trainer-sprite{width:76px;height:76px;object-fit:contain;image-rendering:pixelated;background:#18243a;border:1.5px solid #2ecc71;border-radius:12px;padding:4px}
+.mon-title{display:flex;align-items:center;gap:10px;min-width:0}
+.mon-title span{display:block}
+</style>
+<h1>Editor Radical Red 4.1</h1><label id="capa" aria-label="Escolher capa"><input type="file" id="cf" accept="image/*"></label>
+<label class="file">Abrir save (.srm ou .sav)<input type="file" id="f"></label>
+<div id="app"></div><div id="bar" hidden><button id="save">Baixar save editado</button></div>
+<script>
+let d,v,sec,name;const $=s=>document.querySelector(s);
+const rrNorm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+const ST=['PS','Ataque','Defesa','Veloc.','At. Esp.','Def. Esp.'];
+const CURVES={'Média-rápida':n=>n**3,'Média-lenta':n=>Math.floor(6*n**3/5-15*n*n+100*n-140),'Rápida':n=>Math.floor(4*n**3/5),'Lenta':n=>Math.floor(5*n**3/4)};
+function sum(o,len){let s=0;for(let i=0;i<len;i+=4)s=(s+v.getUint32(o+i,true))>>>0;return((s>>>16)+s)&65535}
+function text(o,n){let r='';for(let i=0;i<n;i++){const c=d[o+i];if(c==255)break;r+=c>=187&&c<213?String.fromCharCode(c-122):c>=213&&c<239?String.fromCharCode(c-116):c>=161&&c<171?c-161:'?'}return r}
+function load(buf){
+ d=new Uint8Array(buf);v=new DataView(d.buffer);sec={};
+ for(let b=0;b+4096<=Math.min(d.length,114688);b+=4096){
+  const id=v.getUint16(b+4084,true),ix=v.getUint32(b+4092,true);
+  if(v.getUint32(b+4088,true)==0x8012025&&id<14&&(!sec[id]||ix>sec[id].ix))sec[id]={b,ix}}
+ if(!sec[0]||!sec[1])throw'Este arquivo não parece um save do jogo (save state não serve).';
+ const p=sec[1].b;
+ if(sum(p,4080)!=v.getUint16(p+4086,true)||v.getUint32(p+52,true)>6)throw'Formato não reconhecido. Nada foi alterado.';
+}
+function field(parent,label,value,max,set){
+ const l=document.createElement('label');l.append(label);
+ const i=document.createElement('input');i.type='number';i.inputMode='numeric';i.min=0;i.max=max;i.value=value;
+ i.onchange=()=>{const n=Math.max(0,Math.min(max,Math.floor(+i.value||0)));i.value=n;set(n)};
+ l.append(i);parent.append(l);return i}
+function el(tag,parent,txt,cls){const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e}
+function pick(parent,label,map,value,set){
+ const q=el('input',el('label',parent,label)),s=el('select',parent);q.placeholder='Buscar';s.style.width='100%';
+ const fill=()=>{s.innerHTML='';const t=q.value.toLowerCase();for(const [id,n] of Object.entries(map))if(+id==value||n.toLowerCase().includes(t)){const o=el('option',s,n);o.value=id}s.value=value};
+ q.oninput=()=>{fill();const f=[...s.options].find(o=>+o.value!=value);if(f)s.value=f.value};
+ s.onchange=()=>{value=+s.value;set(value)};q.onchange=()=>{if(+s.value!=value)s.onchange()};fill()}
+function treinador(tr,t,p){
+ const inp=el('input',el('label',tr,'Nome'));inp.value=text(t,7);inp.maxLength=7;
+ inp.onchange=()=>{const n=inp.value.replace(/[^A-Za-z0-9]/g,'').slice(0,7);if(!n){inp.value=text(t,7);return}
+  const id=v.getUint32(t+10,true);
+  for(let i=0;i<8;i++){const c=n.charCodeAt(i);d[t+i]=i>=n.length?255:c>96?c+116:c>64?c+122:c+113}
+  for(let k=0;k<v.getUint32(p+52,true);k++){const m=p+56+100*k;if(v.getUint32(m+4,true)==id)d.copyWithin(m+20,t,t+7)}
+  draw()};
+ const g=el('select',el('label',tr,'Gênero'));['Menino','Menina'].forEach((n,i)=>el('option',g,n).value=i);g.value=d[t+8];g.onchange=()=>d[t+8]=+g.value;
+ field(tr,'Horas jogadas',v.getUint16(t+14,true),999,n=>v.setUint16(t+14,n,true));
+ field(tr,'Minutos',d[t+16],59,n=>d[t+16]=n);
+}
+function spriteSlug(name){
+ return (name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/['’.:]/g,'').replace(/\s+/g,'-')
+  .replace(/[^a-z0-9-]/g,'').replace(/-+/g,'-').replace(/^-|-$/g,'');
+}
+function monSprite(id){
+ const name=window.NOMES&&NOMES.s?NOMES.s[id]:'';
+ if(!name)return '';
+ const slug=spriteSlug(name);
+ // Formas com ID próprio usam o próprio nome completo (ex.: zigzagoon-galar).
+ return 'https://play.pokemonshowdown.com/sprites/gen5/'+slug+'.png';
+}
+function setSpriteFallback(img){img.onerror=()=>{img.onerror=null;img.style.display='none'};}
+function draw(){
+ const app=$('#app');app.innerHTML='';const p=sec[1].b,t=sec[0].b;
+ const tr=el('div',app,'','box');const th=el('div',tr,'','trainer-head');const ti=el('img',th);ti.className='trainer-sprite';ti.alt='Sprite do treinador';ti.src='https://play.pokemonshowdown.com/sprites/trainers/'+(d[t+8]===1?'leaf-gen3':'red-gen3')+'.png';setSpriteFallback(ti);el('b',th,'Treinador '+text(t,7));
+ treinador(tr,t,p);
+ field(tr,'Dinheiro',v.getUint32(p+656,true),999999,n=>v.setUint32(p+656,n,true));
+ for(let k=0;k<v.getUint32(p+52,true);k++){
+  const m=p+56+100*k,box=el('details',app,'','box');box.open=!k;
+  const head=el('summary',box),pic=el('img',head);pic.className='mon-sprite';pic.alt='Sprite do Pokémon';const nick=text(m+8,10),species=(window.NOMES&&NOMES.s&&NOMES.s[v.getUint16(m+32,true)])||'';const info=el('span',head,(nick&&species&&nick.toUpperCase()!==species.toUpperCase()?nick+' · '+species:(species||nick))+', nível '+d[m+84]);
+  el('span',info,'','hp');
+  const key='foto'+v.getUint16(m+32,true),show=u=>{pic.onerror=null;pic.style.display='block';pic.src=u||monSprite(v.getUint16(m+32,true));if(!u)setSpriteFallback(pic)};
+  show('');
+  try{show(localStorage.getItem(key))}catch(x){}
+  const fl=el('label',box,'Escolher foto','file'),fi=el('input',fl);fi.type='file';fi.accept='image/*';
+  fi.onchange=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=144;const z=Math.min(img.width,img.height);
+   c.getContext('2d').drawImage(img,(img.width-z)/2,(img.height-z)/2,z,z,0,0,144,144);const u=c.toDataURL();show(u);try{localStorage.setItem(key,u)}catch(x){}};
+   img.src=URL.createObjectURL(fi.files[0])};
+
+  const u16=(lab,o,max)=>field(box,lab,v.getUint16(m+o,true),max,n=>v.setUint16(m+o,n,true));
+  const l=el('label',box,'Curva de EXP'),s=el('select',l);
+  const exp=v.getUint32(m+36,true),lv=d[m+84];
+  for(const c in CURVES)el('option',s,c);
+  s.value=Object.keys(CURVES).find(c=>exp>=CURVES[c](lv)&&exp<CURVES[c](lv+1))||'Média-rápida';
+  const setLv=n=>{n=Math.max(1,n);d[m+84]=n;v.setUint32(m+36,n==1?0:CURVES[s.value](n),true)};
+  field(box,'Nível',lv,100,setLv);
+  u16('Item (ID)',34,999);
+  field(box,'Espécie (ID Radical Red)',v.getUint16(m+32,true),1375,n=>{v.setUint16(m+32,n,true);draw()});
+  if(window.NOMES)pick(box,'Espécie e forma',NOMES.s,v.getUint16(m+32,true),id=>{
+   const old=NOMES.s[v.getUint16(m+32,true)]||'';if(text(m+8,10).toUpperCase()==old.split(' (')[0].toUpperCase()){
+    const nm=NOMES.s[id].split(' (')[0].slice(0,10);for(let i=0;i<10;i++){const c=nm.charCodeAt(i);d[m+8+i]=c>64&&c<91?c+122:c>96&&c<123?c+116:c==32?0:255}}
+   v.setUint16(m+32,id,true);draw()});
+  field(box,'Amizade',d[m+41],255,n=>d[m+41]=n);
+  for(let j=0;j<4;j++){if(window.NOMES)pick(box,'Golpe '+(j+1),NOMES.m,v.getUint16(m+44+2*j,true),n=>v.setUint16(m+44+2*j,n,true));else u16('Golpe '+(j+1)+' (ID)',44+2*j,999);field(box,'PP do golpe '+(j+1),d[m+52+j],64,n=>d[m+52+j]=n)}
+  el('p',box,'IVs (0 a 31)');const gi=el('div',box,'','g');
+  const ivs=ST.map((n,j)=>field(gi,n,(v.getUint32(m+72,true)>>>5*j)&31,31,x=>v.setUint32(m+72,((v.getUint32(m+72,true)&~(31<<5*j))|(x<<5*j))>>>0,true)));
+  const b=el('button',box,'Deixar todos os IVs em 31');b.onclick=()=>ivs.forEach(i=>{i.value=31;i.onchange()});
+  el('p',box,'EVs (máx. 252 cada, 510 no total)');const ge=el('div',box,'','g');
+  ST.forEach((n,j)=>{const i=field(ge,n,d[m+56+j],252,x=>{let o=0;for(let q=0;q<6;q++)if(q!=j)o+=d[m+56+q];d[m+56+j]=i.value=Math.min(x,Math.max(0,510-o))})});
+  el('small',box,'Os atributos são recalculados pelo jogo: guarde no PC e retire depois de editar.');
+ }
+ const n=v.getUint32(p+52,true);
+ if(n>0&&n<6){const a=el('button',app,'Adicionar Pokémon (cópia do primeiro)');a.onclick=()=>{d.copyWithin(p+56+100*n,p+56,p+156);v.setUint32(p+52,n+1,true);draw()}}
+ $('#bar').hidden=false}
+function finish(){
+ const p=sec[1].b;
+ v.setUint16(p+4086,sum(p,4080),true);
+ v.setUint16(sec[0].b+4086,sum(sec[0].b,4080),true)}
+async function nomes(){
+ const cacheKey='radicalred41_species_catalog_v1';
+ if(window.NOMES&&window.NOMES.version==='rr41-species-v1')return;
+ try{
+  const cached=JSON.parse(localStorage.getItem(cacheKey));
+  if(cached&&cached.version==='rr41-species-v1'){window.NOMES=cached;return}
+ }catch(x){}
+ // Radical Red 4.1 catalog: IDs are one-based positions in Species.txt.
+ const url='https://raw.githubusercontent.com/Shanecos20/TeamExporter/main/Species.txt';
+ const r=await fetch(url);
+ if(!r.ok)throw 'Não consegui carregar a lista de espécies Radical Red 4.1 ('+r.status+').';
+ const lines=(await r.text()).replace(/\r/g,'').split('\n');
+ const sp={};
+ lines.forEach((line,index)=>{
+  const name=line.trim();
+  if(name && name!=='.')sp[index+1]=name;
+ });
+ if(sp[1]!=='Bulbasaur'||sp[288]!=='Zigzagoon'||sp[1222]!=='Zigzagoon-Galar'){
+  throw 'A tabela de espécies recebida não passou na validação dos IDs.';
+ }
+ // Move names remain a separate catalog; do not use them to infer species IDs.
+ const mv={0:'(vazio)'};
+ try{
+  const mr=await fetch('https://raw.githubusercontent.com/Skeli789/Complete-Fire-Red-Upgrade/master/include/constants/moves.h');
+  if(mr.ok){
+   const source=await mr.text();
+   for(const [,n,x] of source.matchAll(/^#define\s+MOVE_(\w+)\s+(0x[0-9A-Fa-f]+|\d+)\b/gm)){
+    const id=Number(x);
+    if(mv[id]===undefined)mv[id]=n.split('_').map(w=>w.charAt(0)+w.slice(1).toLowerCase()).join(' ');
+   }
+   mv[0]='(vazio)';
+  }
+ }catch(x){}
+ window.NOMES={version:'rr41-species-v1',s:sp,m:mv};
+ try{localStorage.setItem(cacheKey,JSON.stringify(NOMES));localStorage.removeItem('nomes')}catch(x){}
+}
+
+if(typeof document!='undefined'){
+ const capa=u=>{if(u)$('#capa').style.backgroundImage='url('+u+')'};
+ try{capa(localStorage.getItem('capa'))}catch(x){}
+ $('#cf').onchange=e=>{const r=new FileReader();r.onload=()=>{capa(r.result);try{localStorage.setItem('capa',r.result)}catch(x){}};r.readAsDataURL(e.target.files[0])};
+ $('#f').onchange=async e=>{const f=e.target.files[0];if(!f)return;name=f.name;try{load(await f.arrayBuffer());draw();nomes().then(draw).catch(x=>el('p',$('#app'),'Não consegui baixar os nomes ('+x+'). Verifique a internet e abra o save de novo.'))}catch(x){$('#bar').hidden=true;$('#app').textContent=x}};
+ $('#save').onclick=()=>{document.activeElement.blur();finish();if(window.Android){let s='';d.forEach(c=>s+=String.fromCharCode(c));Android.save(btoa(s),name);return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download=name;a.click()}}
+</script><script>
+{const base=draw;let tab=0,N;
+const novo=()=>({nick:'Novo',sp:288,lv:5,curva:'Média-rápida',mv:[33,0,0,0],iv:[31,31,31,31,31,31],ev:[0,0,0,0,0,0],st:[20,12,12,12,12,12]});
+draw=()=>{
+ base();N=N||novo();const app=$('#app'),items=[...app.children],p=sec[1].b;
+ const bar=el('div',app,'','g'),page=el('div',app,'','box');app.prepend(bar);
+ ['Editar','Criar'].forEach((n,i)=>{const b=el('button',bar,n);b.style.background=i==tab?'var(--red)':'';b.onclick=()=>{tab=i;draw()}});
+ items.forEach(e=>e.hidden=tab==1);page.hidden=tab==0;
+ const nk=el('input',el('label',page,'Apelido'));nk.maxLength=10;nk.value=N.nick;nk.onchange=()=>N.nick=nk.value;
+ if(window.NOMES)pick(page,'Espécie',NOMES.s,N.sp,x=>N.sp=x);else field(page,'Espécie (ID Radical Red)',N.sp,1375,x=>N.sp=x);
+ const s=el('select',el('label',page,'Curva de EXP'));for(const c in CURVES)el('option',s,c);s.value=N.curva;s.onchange=()=>N.curva=s.value;
+ field(page,'Nível',N.lv,100,x=>N.lv=Math.max(1,x));
+ N.mv.forEach((m,j)=>{if(window.NOMES)pick(page,'Golpe '+(j+1),NOMES.m,m,x=>N.mv[j]=x);else field(page,'Golpe '+(j+1)+' (ID)',m,999,x=>N.mv[j]=x)});
+ for(const [titulo,lista,max] of [['IVs',N.iv,31],['EVs (510 no total)',N.ev,252],['Atributos (PS, Atq, Def, Vel, AtqE, DefE)',N.st,999]]){
+  el('p',page,titulo);const g=el('div',page,'','g');ST.forEach((n,j)=>field(g,n,lista[j],max,x=>lista[j]=x))}
+ const q=v.getUint32(p+52,true),add=el('button',page,q<6?'Adicionar à equipe':'Equipe cheia');add.disabled=q>=6||q<1;
+ add.onclick=()=>{
+  if(N.ev.reduce((a,b)=>a+b)>510){alert('Os EVs passam de 510.');return}
+  const m=p+56+100*q;d.copyWithin(m,p+56,p+156);
+  v.setUint32(m,crypto.getRandomValues(new Uint32Array(1))[0],true);
+  const nick=N.nick.replace(/[^A-Za-z0-9]/g,'')||'Novo';
+  for(let i=0;i<10;i++){const c=nick.charCodeAt(i);d[m+8+i]=i>=nick.length?255:c>96?c+116:c>64?c+122:c+113}
+  v.setUint16(m+32,N.sp,true);v.setUint16(m+34,0,true);v.setUint32(m+36,N.lv==1?0:CURVES[N.curva](N.lv),true);d[m+40]=0;d[m+41]=70;
+  N.mv.forEach((x,j)=>{v.setUint16(m+44+2*j,x,true);d[m+52+j]=x?10:0});
+  N.ev.forEach((x,j)=>d[m+56+j]=x);
+  v.setUint32(m+72,N.iv.reduce((a,x,j)=>(a|(x<<5*j))>>>0,0),true);
+  v.setUint32(m+80,0,true);d[m+84]=N.lv;
+  [N.st[0],...N.st].forEach((x,j)=>v.setUint16(m+86+2*j,Math.max(1,x),true));
+  v.setUint32(p+52,q+1,true);tab=0;draw()};
+}}
+</script>
+</html>
